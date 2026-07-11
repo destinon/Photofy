@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Ensure proper scaling on mobile devices -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobile Photo App</title>
+    
+    <!-- Cropper.js CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+    
+    <style>
+        /* Solid Colors & Flat Design Variables */
+        :root {
+            --bg-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-dark: #0f172a;
+            --text-light: #64748b;
+            
+            /* Colorful Buttons */
+            --primary: #3b82f6;       /* Vibrant Blue */
+            --primary-hover: #2563eb; 
+            --secondary: #f59e0b;     /* Bright Amber/Orange */
+            --secondary-hover: #d97706;
+            
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* Container Styling */
+        .app-container {
+            background-color: var(--surface-color);
+            width: 100%;
+            max-width: 480px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            text-align: center;
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        /* Forms & Inputs */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px; /* Prevents iOS zoom */
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #f8fafc;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background-color: var(--surface-color);
+        }
+
+        /* Buttons */
+        button {
+            width: 100%;
+            padding: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff; /* All buttons use white text now for contrast */
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--secondary-hover);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        /* Media Areas (Camera & Cropper) */
+        .media-box {
+            width: 100%;
+            background-color: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            aspect-ratio: 3/4; /* Mobile friendly ratio */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+        }
+
+        /* Section Visibility */
+        .section {
+            display: none;
+            flex-direction: column;
+        }
+
+        .section.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- CAMERA SECTION -->
+        <div id="camera-section" class="section active">
+            <h1>Take a Photo</h1>
+            <p class="subtitle">Position your subject in the frame</p>
+            
+            <div class="media-box">
+                <video id="camera-feed" autoplay playsinline></video>
+            </div>
+            <button id="capture-btn" class="btn-primary">Capture</button>
+        </div>
+
+        <!-- EDITOR SECTION -->
+        <div id="editor-section" class="section">
+            <h1>Edit Photo</h1>
+            <p class="subtitle">Crop and rename your image</p>
+            
+            <div class="media-box">
+                <img id="image-to-crop" src="" alt="Captured">
+            </div>
+            
+            <div class="input-group">
+                <label for="filename-input">Save As</label>
+                <input type="text" id="filename-input" placeholder="e.g., document_front">
+            </div>
+            
+            <div class="btn-row">
+                <button id="retake-btn" class="btn-secondary" style="flex: 1;">Retake</button>
+                <button id="download-btn" class="btn-primary" style="flex: 2;">Download</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Cropper.js Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        // DOM Elements
+        const cameraSection = document.getElementById('camera-section');
+        const editorSection = document.getElementById('editor-section');
+        
+        const video = document.getElementById('camera-feed');
+        const imageToCrop = document.getElementById('image-to-crop');
+        const filenameInput = document.getElementById('filename-input');
+        
+        const captureBtn = document.getElementById('capture-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const downloadBtn = document.getElementById('download-btn');
+
+        let stream = null;
+        let cropper = null;
+
+        // --- NAVIGATION LOGIC ---
+        function showSection(sectionElement) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            sectionElement.classList.add('active');
+        }
+
+        // --- CAMERA LOGIC ---
+        async function startCamera() {
+            try {
+                // facingMode: 'environment' forces the rear camera on mobile
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' },
+                    audio: false
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Camera access denied or unavailable", err);
+                alert("Please allow camera access to use this app.");
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        // --- CAPTURE & CROP LOGIC ---
+        captureBtn.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            imageToCrop.src = canvas.toDataURL('image/jpeg', 1.0);
+
+            showSection(editorSection);
+            stopCamera();
+
+            if (cropper) cropper.destroy();
+            
+            // Cropper configuration tailored for mobile view
+            cropper = new Cropper(imageToCrop, {
+                autoCropArea: 0.9, 
+                viewMode: 2,       
+                checkOrientation: true,
+                responsive: true,
+                background: false, // Keeps it flat, removes the default grid background
+                guides: true
+            });
+        });
+
+        retakeBtn.addEventListener('click', () => {
+            showSection(cameraSection);
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+            startCamera();
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!cropper) return;
+
+            const croppedCanvas = cropper.getCroppedCanvas();
+            
+            let filename = filenameInput.value.trim();
+            if (!filename) filename = 'photo_' + new Date().getTime();
+            if (!filename.toLowerCase().endsWith('.jpg')) filename += '.jpg';
+
+            croppedCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                
+                document.body.appendChild(a);
+                a.click();
+                
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 'image/jpeg', 0.9);
+        });
+
+        // Initialize camera on load since login is removed
+        startCamera();
+    </script>
+</body>
+</html>
