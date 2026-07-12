@@ -161,13 +161,12 @@
   
   /* --- PRINT OPTIMIZATION --- */
   @media print{
-    /* This removes the URL/Path and Date from the browser's header/footer */
     @page { margin: 0; }
     
     body{
       background:white; 
       overflow: visible; 
-      padding: 1.5cm; /* Restores safe margin so text isn't cut off */
+      padding: 1.5cm; 
     } 
     
     .liquid-bg {display: none;}
@@ -191,7 +190,7 @@
     <div>
       <div class="eyebrow">Daxy Private Limited</div>
       <h1>Stipend, explained.</h1>
-      <p class="lead">Select your date range. The system automatically calculates regular days and Sundays, minus hardcoded exclusions.</p>
+      <p class="lead">Enter verified days worked based on login/logout screenshots and approved outputs.</p>
     </div>
     <div class="badge">Transparent • Proof-based • Instant</div>
   </div>
@@ -200,7 +199,7 @@
     <div>
       <section class="card input-card">
         <h2 class="section-title">Your work details</h2>
-        <p class="section-sub">Sundays and June 9–14 exclusions are handled completely automatically.</p>
+        <p class="section-sub">Enter the exact number of verified shifts worked. Do not include unworked dates.</p>
         <div class="fields">
           <div class="full">
             <label>Full name</label>
@@ -208,12 +207,12 @@
           </div>
           
           <div>
-            <label>Start date <span class="hint">First day</span></label>
-            <input id="startDate" type="date" />
+            <label>Regular days <span class="hint">(Mon-Sat with proof)</span></label>
+            <input id="regularDays" type="number" min="0" step="1" placeholder="0" />
           </div>
           <div>
-            <label>End date <span class="hint">(Inclusive)</span></label>
-            <input id="endDate" type="date" />
+            <label>Sundays worked <span class="hint">(With proof)</span></label>
+            <input id="sundays" type="number" min="0" step="1" placeholder="0" />
           </div>
 
           <div>
@@ -279,7 +278,6 @@
       <div class="explain" id="explain">Enter your details to see a complete calculation and slab-wise explanation.</div>
 
       <div class="actions">
-        <!-- Replaced standard print with custom triggerPrint function -->
         <button class="primary" onclick="triggerPrint()">Download / Print</button>
         <button class="secondary" onclick="resetForm()">Reset</button>
         <a href="index.html" class="btn-link dashboard-link">← Back to Dashboard</a>
@@ -290,7 +288,7 @@
 
 <script>
 // MAIN CALCULATOR LOGIC
-const ids = ["name", "startDate", "endDate", "ot", "cards", "proof", "reim", "addComp", "addCompReason"];
+const ids = ["name", "regularDays", "sundays", "ot", "cards", "proof", "reim", "addComp", "addCompReason"];
 ids.forEach(id => {
     document.getElementById(id).addEventListener("input", calculate);
     document.getElementById(id).addEventListener("change", calculate);
@@ -299,54 +297,6 @@ ids.forEach(id => {
 const money = n => new Intl.NumberFormat("en-IN", {
   style:"currency", currency:"INR", maximumFractionDigits:2
 }).format(n || 0);
-
-function getAttendanceDays(startStr, endStr) {
-  if (!startStr || !endStr) return { regular: 0, sundays: 0, excludedRegular: 0, excludedSundays: 0 };
-  
-  const [sy, sm, sd] = startStr.split('-');
-  const [ey, em, ed] = endStr.split('-');
-  
-  const start = new Date(sy, sm - 1, sd);
-  const end = new Date(ey, em - 1, ed);
-  
-  start.setHours(0,0,0,0);
-  end.setHours(0,0,0,0);
-  
-  if (end < start) return { regular: 0, sundays: 0, excludedRegular: 0, excludedSundays: 0 };
-
-  let regular = 0;
-  let sundays = 0;
-  let excludedRegular = 0;
-  let excludedSundays = 0;
-  
-  let current = new Date(start);
-
-  while (current <= end) {
-    const isSunday = current.getDay() === 0;
-    
-    // Hardcoded exclusion: Any year, Month 5 (June), Dates 9th through 14th
-    const isHardcodedExcluded = current.getMonth() === 5 && current.getDate() >= 9 && current.getDate() <= 14;
-
-    if (isHardcodedExcluded) {
-      if (isSunday) {
-        excludedSundays++;
-      } else {
-        excludedRegular++;
-      }
-    } else {
-      if (isSunday) {
-        sundays++;
-      } else {
-        regular++;
-      }
-    }
-    
-    current.setDate(current.getDate() + 1);
-    current.setHours(0,0,0,0);
-  }
-
-  return { regular, sundays, excludedRegular, excludedSundays };
-}
 
 function cardPay(cards){
   cards = Math.max(0, Number(cards)||0);
@@ -371,14 +321,10 @@ function cardPay(cards){
 
 function calculate(){
   const name = document.getElementById("name").value.trim();
-  const startStr = document.getElementById("startDate").value;
-  const endStr = document.getElementById("endDate").value;
   
-  const attendance = getAttendanceDays(startStr, endStr);
-  const days = attendance.regular;
-  const sundays = attendance.sundays;
-  const excludedReg = attendance.excludedRegular;
-  const excludedSun = attendance.excludedSundays;
+  // Directly grab the manually entered days
+  const days = Math.max(0, Number(document.getElementById("regularDays").value)||0);
+  const sundays = Math.max(0, Number(document.getElementById("sundays").value)||0);
 
   const ot = Math.max(0, Number(document.getElementById("ot").value)||0);
   const proof = document.getElementById("proof").checked;
@@ -387,6 +333,7 @@ function calculate(){
   const addComp = Math.max(0, Number(document.getElementById("addComp").value)||0);
   const addCompReason = document.getElementById("addCompReason").value.trim();
 
+  // Basic math calculation
   const dayPay = days * 333;
   const sunPay = sundays * 366;
   const otPay = proof ? ot * 45 : 0;
@@ -397,13 +344,8 @@ function calculate(){
   document.getElementById("total").textContent = money(total);
   document.getElementById("person").textContent = name ? `Calculated for ${name}` : "Live calculation based on verified inputs";
   
-  document.getElementById("daysOut").textContent = excludedReg > 0 
-      ? `(${days + excludedReg} - ${excludedReg}) × ₹333 = ${money(dayPay)}` 
-      : `${days} × ₹333 = ${money(dayPay)}`;
-      
-  document.getElementById("sunOut").textContent = excludedSun > 0 
-      ? `(${sundays + excludedSun} - ${excludedSun}) × ₹366 = ${money(sunPay)}` 
-      : `${sundays} × ₹366 = ${money(sunPay)}`;
+  document.getElementById("daysOut").textContent = `${days} × ₹333 = ${money(dayPay)}`;
+  document.getElementById("sunOut").textContent = `${sundays} × ₹366 = ${money(sunPay)}`;
       
   document.getElementById("otOut").textContent = proof ? `${ot} × ₹45 = ${money(otPay)}` : (ot ? "₹0 — proof not confirmed" : "₹0");
   document.getElementById("cardOut").textContent = money(cp.total);
@@ -414,18 +356,8 @@ function calculate(){
 
   let explanation = `<strong>Why this amount is fair:</strong><br>`;
   
-  if (excludedReg > 0) {
-    explanation += `Regular attendance: ${days + excludedReg} Mon-Sat days in range, minus ${excludedReg} automatically excluded (June 9–14) = ${days} day(s) × ₹333 = ${money(dayPay)}.<br>`;
-  } else {
-    explanation += `Regular attendance: ${days} Mon-Sat day(s) × ₹333 = ${money(dayPay)}.<br>`;
-  }
-
-  if (excludedSun > 0) {
-      explanation += `Sunday attendance: ${sundays + excludedSun} Sundays in range, minus ${excludedSun} automatically excluded (June 9–14) = ${sundays} day(s) × ₹366 = ${money(sunPay)}.<br>`;
-  } else {
-      explanation += `Sunday attendance: ${sundays} Sunday(s) in range × ₹366 = ${money(sunPay)}.<br>`;
-  }
-
+  explanation += `Regular attendance: ${days} verified day(s) × ₹333 = ${money(dayPay)}.<br>`;
+  explanation += `Sunday attendance: ${sundays} verified Sunday(s) × ₹366 = ${money(sunPay)}.<br>`;
   explanation += `Overtime: ${proof ? `${ot} verified hour(s) × ₹45 = ${money(otPay)}` : ot ? "not added because proof was not confirmed" : "none entered"}.<br>`;
   
   explanation += cards ? `Card incentive:<br>${cp.text}.<br>` : "Card incentive: no cards entered.<br>";
