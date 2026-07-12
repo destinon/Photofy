@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Photo Capture & Editor</title>
+    
+    <!-- Cropper.js CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+    
+    <style>
+        /* Solid Colors & Flat Design Variables */
+        :root {
+            --bg-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-dark: #0f172a;
+            --text-light: #64748b;
+            
+            --primary: #3b82f6;       
+            --primary-hover: #2563eb; 
+            --secondary: #f59e0b;     
+            --secondary-hover: #d97706;
+            --tertiary: #8b5cf6;      
+            --tertiary-hover: #7c3aed;
+            --dark-btn: #334155;
+            --dark-btn-hover: #1e293b;
+            
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .app-container {
+            background-color: var(--surface-color);
+            width: 100%;
+            max-width: 480px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            text-align: center;
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #f8fafc;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background-color: var(--surface-color);
+        }
+
+        button, .file-upload-label {
+            width: 100%;
+            padding: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff; 
+            text-decoration: none;
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .btn-primary { background-color: var(--primary); }
+        .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+        .btn-secondary { background-color: var(--secondary); }
+        .btn-secondary:hover:not(:disabled) { background-color: var(--secondary-hover); }
+
+        .btn-tertiary { background-color: var(--tertiary); }
+        .btn-tertiary:hover:not(:disabled) { background-color: var(--tertiary-hover); }
+
+        .btn-dark { background-color: var(--dark-btn); }
+        .btn-dark:hover { background-color: var(--dark-btn-hover); }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .media-box {
+            width: 100%;
+            background-color: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            aspect-ratio: 3/4; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+        }
+
+        .section {
+            display: none;
+            flex-direction: column;
+        }
+
+        .section.active {
+            display: flex;
+        }
+
+        /* --- CROPPER BOX STYLING --- */
+        .cropper-line {
+            background-color: var(--primary) !important;
+            opacity: 0.8 !important;
+        }
+        
+        .cropper-point {
+            width: 14px !important;
+            height: 14px !important;
+            background-color: var(--primary) !important;
+            border-radius: 50% !important;
+            opacity: 1 !important;
+            display: block !important;
+        }
+
+        .cropper-point.point-n { top: -7px !important; margin-left: -7px !important; }
+        .cropper-point.point-s { bottom: -7px !important; margin-left: -7px !important; }
+        .cropper-point.point-e { right: -7px !important; margin-top: -7px !important; }
+        .cropper-point.point-w { left: -7px !important; margin-top: -7px !important; }
+        
+        .cropper-point.point-ne { top: -7px !important; right: -7px !important; }
+        .cropper-point.point-nw { top: -7px !important; left: -7px !important; }
+        .cropper-point.point-se { bottom: -7px !important; right: -7px !important; }
+        .cropper-point.point-sw { bottom: -7px !important; left: -7px !important; }
+
+        /* Back to Dashboard Button */
+        .dashboard-link {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .dashboard-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- CAMERA & UPLOAD SECTION -->
+        <div id="camera-section" class="section active">
+            <h1>Capture or Upload</h1>
+            <p class="subtitle">Take a photo or choose from gallery</p>
+            
+            <div class="media-box">
+                <video id="camera-feed" autoplay playsinline></video>
+            </div>
+            
+            <button id="capture-btn" class="btn-primary">Capture Photo</button>
+            
+            <div class="btn-row">
+                <label for="file-upload" class="file-upload-label btn-dark">Upload Image</label>
+                <input type="file" id="file-upload" accept="image/*">
+            </div>
+
+            <!-- Link back to your main menu -->
+            <a href="index.html" class="dashboard-link">← Back to Dashboard</a>
+        </div>
+
+        <!-- EDITOR SECTION -->
+        <div id="editor-section" class="section">
+            <h1>Edit Photo</h1>
+            <p class="subtitle">Crop locked to correct aspect ratio</p>
+            
+            <div class="media-box">
+                <img id="image-to-crop" src="" alt="Captured">
+            </div>
+            
+            <div class="input-group">
+                <label for="filename-input">Save As</label>
+                <input type="text" id="filename-input" placeholder="e.g., profile_pic">
+            </div>
+            
+            <div class="btn-row">
+                <button id="rotate-left-btn" class="btn-tertiary" style="flex: 1;">Rotate Left</button>
+                <button id="rotate-right-btn" class="btn-tertiary" style="flex: 1;">Rotate Right</button>
+            </div>
+            
+            <div class="btn-row">
+                <button id="retake-btn" class="btn-secondary" style="flex: 1;">Back</button>
+                <button id="download-btn" class="btn-primary" style="flex: 2;">Download (150x200 PNG)</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Cropper.js Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    
+    <script>
+        const cameraSection = document.getElementById('camera-section');
+        const editorSection = document.getElementById('editor-section');
+        
+        const video = document.getElementById('camera-feed');
+        const imageToCrop = document.getElementById('image-to-crop');
+        const filenameInput = document.getElementById('filename-input');
+        const fileUpload = document.getElementById('file-upload');
+        
+        const captureBtn = document.getElementById('capture-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const rotateLeftBtn = document.getElementById('rotate-left-btn');
+        const rotateRightBtn = document.getElementById('rotate-right-btn');
+        const downloadBtn = document.getElementById('download-btn');
+
+        let stream = null;
+        let cropper = null;
+
+        // --- UI NAVIGATION ---
+        function showSection(sectionElement) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            sectionElement.classList.add('active');
+        }
+
+        // --- CAMERA LOGIC ---
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' },
+                    audio: false
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Camera access denied or unavailable", err);
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        // --- IMAGE PROCESSING LOGIC ---
+        function processImageForEditor(dataUrl) {
+            imageToCrop.src = dataUrl;
+            showSection(editorSection);
+            stopCamera();
+
+            if (cropper) cropper.destroy();
+            
+            cropper = new Cropper(imageToCrop, {
+                viewMode: 2,
+                dragMode: 'move',  
+                zoomable: true,
+                aspectRatio: 150 / 200, // LOCKED to prevent stretching when resized
+                autoCropArea: 0.9, 
+                responsive: true,
+                background: false, 
+                guides: true,
+                checkOrientation: true 
+            });
+        }
+
+        // --- EVENT LISTENERS ---
+        captureBtn.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            processImageForEditor(canvas.toDataURL('image/jpeg', 1.0));
+        });
+
+        fileUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                processImageForEditor(event.target.result);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        rotateLeftBtn.addEventListener('click', () => {
+            if (cropper) cropper.rotate(-90);
+        });
+
+        rotateRightBtn.addEventListener('click', () => {
+            if (cropper) cropper.rotate(90);
+        });
+
+        retakeBtn.addEventListener('click', () => {
+            fileUpload.value = ""; 
+            showSection(cameraSection);
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+            startCamera();
+        });
+
+        // --- LOSSLESS 150x200 EXPORT ALGORITHM ---
+        function exportLossless150x200(canvas) {
+            return new Promise((resolve) => {
+                const targetWidth = 150;
+                const targetHeight = 200;
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = targetWidth;
+                tempCanvas.height = targetHeight;
+                const ctx = tempCanvas.getContext('2d');
+
+                ctx.drawImage(canvas, 0, 0, targetWidth, targetHeight);
+                tempCanvas.toBlob((blob) => resolve(blob), 'image/png');
+            });
+        }
+
+        downloadBtn.addEventListener('click', async () => {
+            if (!cropper) return;
+
+            const originalText = downloadBtn.innerText;
+            downloadBtn.innerText = "Processing...";
+            downloadBtn.disabled = true;
+
+            try {
+                const croppedCanvas = cropper.getCroppedCanvas();
+                
+                let filename = filenameInput.value.trim();
+                if (!filename) filename = 'photo_' + new Date().getTime();
+                
+                if (!filename.toLowerCase().endsWith('.png')) filename += '.png';
+
+                const losslessBlob = await exportLossless150x200(croppedCanvas);
+
+                const url = URL.createObjectURL(losslessBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                
+                document.body.appendChild(a);
+                a.click();
+                
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error("Export failed:", error);
+                alert("An error occurred while exporting the image.");
+            } finally {
+                downloadBtn.innerText = originalText;
+                downloadBtn.disabled = false;
+            }
+        });
+
+        startCamera();
+    </script>
+</body>
+</html>
