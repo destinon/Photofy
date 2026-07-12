@@ -225,7 +225,7 @@
         <!-- EDITOR SECTION -->
         <div id="editor-section" class="section">
             <h1>Edit Photo</h1>
-            <p class="subtitle">Pan, pinch-to-zoom, or drag corners</p>
+            <p class="subtitle">Crop locked to correct aspect ratio</p>
             
             <div class="media-box">
                 <img id="image-to-crop" src="" alt="Captured">
@@ -243,7 +243,7 @@
             
             <div class="btn-row">
                 <button id="retake-btn" class="btn-secondary" style="flex: 1;">Back</button>
-                <button id="download-btn" class="btn-primary" style="flex: 2;">Download (Optimized)</button>
+                <button id="download-btn" class="btn-primary" style="flex: 2;">Download (150x200 PNG)</button>
             </div>
         </div>
 
@@ -306,7 +306,8 @@
             cropper = new Cropper(imageToCrop, {
                 viewMode: 2,
                 dragMode: 'move',  
-                zoomable: true,    
+                zoomable: true,
+                aspectRatio: 150 / 200, // LOCKED to prevent stretching when resized
                 autoCropArea: 0.9, 
                 responsive: true,
                 background: false, 
@@ -354,34 +355,23 @@
             startCamera();
         });
 
-        // --- SMART COMPRESSION ALGORITHM ---
-        function optimizeImage(canvas, maxDimension = 1920, quality = 0.85) {
+        // --- LOSSLESS 150x200 EXPORT ALGORITHM ---
+        function exportLossless150x200(canvas) {
             return new Promise((resolve) => {
-                let width = canvas.width;
-                let height = canvas.height;
+                const targetWidth = 150;
+                const targetHeight = 200;
 
-                // Scale down if the image is excessively large, perfectly maintaining aspect ratio
-                if (width > maxDimension || height > maxDimension) {
-                    if (width > height) {
-                        height = Math.floor((height / width) * maxDimension);
-                        width = maxDimension;
-                    } else {
-                        width = Math.floor((width / height) * maxDimension);
-                        height = maxDimension;
-                    }
-                }
-
-                // Create a temporary canvas for the resized image
+                // Create a temporary canvas for the exact required dimensions
                 const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = width;
-                tempCanvas.height = height;
+                tempCanvas.width = targetWidth;
+                tempCanvas.height = targetHeight;
                 const ctx = tempCanvas.getContext('2d');
 
-                // Draw the scaled image
-                ctx.drawImage(canvas, 0, 0, width, height);
+                // Draw the cropped image at exactly 150x200 pixels
+                ctx.drawImage(canvas, 0, 0, targetWidth, targetHeight);
 
-                // Convert to blob with optimized JPEG quality
-                tempCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+                // Convert to blob using 'image/png' which forces lossless compression
+                tempCanvas.toBlob((blob) => resolve(blob), 'image/png');
             });
         }
 
@@ -390,7 +380,7 @@
 
             // Update UI to show processing is running
             const originalText = downloadBtn.innerText;
-            downloadBtn.innerText = "Optimizing...";
+            downloadBtn.innerText = "Processing...";
             downloadBtn.disabled = true;
 
             try {
@@ -398,13 +388,15 @@
                 
                 let filename = filenameInput.value.trim();
                 if (!filename) filename = 'photo_' + new Date().getTime();
-                if (!filename.toLowerCase().endsWith('.jpg')) filename += '.jpg';
+                
+                // Force .png extension for lossless file
+                if (!filename.toLowerCase().endsWith('.png')) filename += '.png';
 
-                // Run the smart compression (Max dimension: 1920px, Quality: 85%)
-                const optimizedBlob = await optimizeImage(croppedCanvas, 1920, 0.85);
+                // Run the strict resizing and lossless PNG conversion
+                const losslessBlob = await exportLossless150x200(croppedCanvas);
 
                 // Trigger the browser download
-                const url = URL.createObjectURL(optimizedBlob);
+                const url = URL.createObjectURL(losslessBlob);
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = filename;
@@ -415,8 +407,8 @@
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
             } catch (error) {
-                console.error("Optimization failed:", error);
-                alert("An error occurred while optimizing the image.");
+                console.error("Export failed:", error);
+                alert("An error occurred while exporting the image.");
             } finally {
                 // Reset UI
                 downloadBtn.innerText = originalText;
