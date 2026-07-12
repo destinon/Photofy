@@ -6,82 +6,197 @@
 <title>Daxy Stipend Calculator</title>
 <style>
   :root{
-    --bg:#f5f5f7; --card:rgba(255,255,255,.88); --text:#1d1d1f; --muted:#6e6e73;
-    --line:#e5e5e7; --accent:#0071e3; --accent2:#5e5ce6; --success:#16803a;
-    --shadow:0 18px 60px rgba(0,0,0,.08);
+    --text:#1d1d1f; --muted:#55555c;
+    --line:rgba(255, 255, 255, 0.4); 
+    --accent:#0071e3; --success:#16803a;
   }
   *{box-sizing:border-box}
+  
   body{
     margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
-    color:var(--text); background:
-      radial-gradient(circle at 10% 0%, rgba(0,113,227,.10), transparent 28%),
-      radial-gradient(circle at 95% 15%, rgba(94,92,230,.11), transparent 30%), var(--bg);
+    color:var(--text); 
+    background-color: #e8eaf6;
     min-height:100vh;
+    overflow-x: hidden;
   }
-  .shell{max-width:1180px;margin:auto;padding:48px 20px 72px}
+
+  /* --- LIQUID BACKGROUND ANIMATION --- */
+  .liquid-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: -1;
+    overflow: hidden;
+    background: #eef2f5;
+  }
+  
+  .blob {
+    position: absolute;
+    filter: blur(60px);
+    opacity: 0.8;
+    animation: liquidFloat 12s infinite alternate ease-in-out;
+  }
+  
+  .blob1 {
+    width: 50vw; height: 50vw;
+    background: rgba(0, 113, 227, 0.35); /* Daxy Blue */
+    top: -10%; left: -10%;
+    animation-delay: 0s;
+  }
+  
+  .blob2 {
+    width: 40vw; height: 40vw;
+    background: rgba(94, 92, 230, 0.3); /* Purple */
+    bottom: -10%; right: -5%;
+    animation-delay: -4s;
+    animation-duration: 15s;
+  }
+  
+  .blob3 {
+    width: 45vw; height: 45vw;
+    background: rgba(16, 185, 129, 0.25); /* Mint Green */
+    top: 40%; left: 30%;
+    animation-delay: -8s;
+    animation-duration: 18s;
+  }
+
+  @keyframes liquidFloat {
+    0% { transform: translate(0, 0) scale(1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+    33% { transform: translate(5vw, 5vh) scale(1.1); border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%; }
+    66% { transform: translate(-2vw, 8vh) scale(0.9); border-radius: 30% 70% 50% 50% / 50% 50% 70% 30%; }
+    100% { transform: translate(-5vw, -3vh) scale(1.05); border-radius: 50% 50% 40% 60% / 60% 40% 50% 50%; }
+  }
+
+  /* --- UI SHELL & TEXT --- */
+  .shell{max-width:1180px;margin:auto;padding:48px 20px 72px; position: relative; z-index: 1;}
   .top{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin-bottom:28px}
   .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
   h1{font-size:clamp(38px,6vw,72px);line-height:.96;letter-spacing:-.055em;margin:10px 0 14px}
   .lead{max-width:650px;color:var(--muted);font-size:18px;line-height:1.55;margin:0}
-  .badge{background:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:999px;font-size:13px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.04)}
+  
+  /* --- GLASSMORPHISM CARDS --- */
+  .badge{background:rgba(255,255,255,0.6); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.8); padding:10px 14px;border-radius:999px;font-size:13px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.04)}
   .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+  
   .card{
-    background:var(--card);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
-    border:1px solid rgba(255,255,255,.85);border-radius:28px;box-shadow:var(--shadow);padding:26px;
+    background: rgba(255, 255, 255, 0.45); /* High transparency for liquid refraction */
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 28px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255,255,255,1);
+    padding: 26px;
   }
+  
   .section-title{font-size:20px;font-weight:750;letter-spacing:-.02em;margin:0 0 6px}
   .section-sub{font-size:14px;color:var(--muted);margin:0 0 22px;line-height:1.45}
+  
+  /* --- INPUTS --- */
   .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .full{grid-column:1/-1}
   label{display:block;font-size:13px;font-weight:650;margin:0 0 8px}
   .hint{font-weight:400;color:var(--muted)}
+  
   input{
-    width:100%;border:1px solid var(--line);background:rgba(255,255,255,.92);border-radius:15px;
+    width:100%;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius:15px;
     padding:15px 14px;font-size:16px;outline:none;transition:.2s;color:var(--text);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
   }
-  input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,113,227,.10)}
-  .proof{display:flex;align-items:center;gap:10px;background:#fafafa;border:1px solid var(--line);border-radius:15px;padding:13px 14px}
+  input:focus{
+    background: rgba(255,255,255,0.9);
+    border-color:var(--accent);
+    box-shadow:0 0 0 4px rgba(0,113,227,.15), inset 0 2px 4px rgba(0,0,0,0.02);
+  }
+  
+  .proof{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.8);border-radius:15px;padding:13px 14px}
   .proof input{width:18px;height:18px;accent-color:var(--accent)}
   .proof span{font-size:14px;color:var(--muted)}
-  .result{
-    background:linear-gradient(145deg,#111214,#28282c);color:white;border:none;position:sticky;top:20px;overflow:hidden;
+  
+  /* Exclude Tags */
+  .exclude-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tag {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.04);
   }
-  .result:before{content:"";position:absolute;inset:-30% auto auto 55%;width:280px;height:280px;border-radius:50%;background:rgba(0,113,227,.33);filter:blur(18px)}
-  .result > *{position:relative}
-  .amount-label{font-size:13px;color:#b7b7bc;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .tag-close { cursor: pointer; font-size: 18px; line-height: 1; opacity: 0.5; transition: 0.2s; }
+  .tag-close:hover { opacity: 1; color: #e11d48; }
+
+  /* --- DARK LIQUID GLASS RESULT PANEL --- */
+  .result{
+    background: rgba(20, 20, 25, 0.65); /* Dark Glass */
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    position: sticky; top: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  
+  .amount-label{font-size:13px;color:#a1a1aa;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
   .amount{font-size:clamp(46px,7vw,76px);font-weight:780;letter-spacing:-.055em;margin:8px 0 3px}
-  .amount-note{color:#b7b7bc;font-size:14px;margin-bottom:24px}
-  .breakdown{border-top:1px solid rgba(255,255,255,.13);padding-top:14px}
-  .row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.09);font-size:14px}
-  .row span:first-child{color:#c9c9cf}
+  .amount-note{color:#a1a1aa;font-size:14px;margin-bottom:24px}
+  .breakdown{border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
+  .row{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+  .row span:first-child{color:#d4d4d8}
   .row strong{font-weight:650;text-align:right}
-  .explain{margin-top:18px;background:rgba(255,255,255,.08);border-radius:17px;padding:16px;font-size:13px;line-height:1.55;color:#d7d7dc}
+  .explain{margin-top:18px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,0.05);border-radius:17px;padding:16px;font-size:13px;line-height:1.55;color:#e4e4e7}
+  
+  /* Buttons */
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  button, .btn-link{border:0;border-radius:14px;padding:14px 16px;font-weight:700;font-size:14px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block;}
-  .primary{background:white;color:#111}
+  button, .btn-link{border:0;border-radius:14px;padding:14px 16px;font-weight:700;font-size:14px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block; transition: 0.2s;}
+  
+  .primary{background:rgba(255,255,255,0.95);color:#111; box-shadow: 0 4px 12px rgba(0,0,0,0.1);}
+  .primary:hover { background: #fff; transform: translateY(-1px); }
+  
   .secondary{background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.15)}
-  .dashboard-link{grid-column:1/-1; background:transparent; color:#b7b7bc; border:1px solid rgba(255,255,255,.15); transition: 0.2s;}
-  .dashboard-link:hover{background:rgba(255,255,255,.1); color:white;}
+  .secondary:hover { background:rgba(255,255,255,.15); }
+  
+  .dashboard-link{grid-column:1/-1; background:transparent; color:#a1a1aa; border:1px solid rgba(255,255,255,.1); }
+  .dashboard-link:hover{background:rgba(255,255,255,.05); color:white;}
+  
+  /* Lower Cards */
   .policy{margin-top:22px}
   .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .tier{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.7)}
+  .tier{border:1px solid rgba(255,255,255,0.6);border-radius:16px;padding:14px;background:rgba(255,255,255,.4)}
   .tier b{font-size:18px;display:block;margin-bottom:4px}
   .tier small{color:var(--muted);line-height:1.35;display:block}
   .footer-note{margin-top:18px;color:var(--muted);font-size:12px;line-height:1.55}
+  
   @media(max-width:850px){.grid{grid-template-columns:1fr}.result{position:static}.top{align-items:flex-start;flex-direction:column}.tiers{grid-template-columns:1fr 1fr}}
   @media(max-width:520px){.fields{grid-template-columns:1fr}.full{grid-column:auto}.actions{grid-template-columns:1fr}.tiers{grid-template-columns:1fr}.card{padding:20px;border-radius:22px}}
+  
+  /* Remove Glass for Printing */
   @media print{
-    body{background:white}.shell{padding:0}.top .badge,.input-card,.actions,.policy{display:none}.grid{display:block}.result{background:white;color:#111;box-shadow:none;border:1px solid #ddd}.row{border-color:#ddd}.row span:first-child,.amount-note,.amount-label,.explain{color:#555}.explain{background:#f4f4f4}
+    body{background:white; overflow: visible;} .liquid-bg {display: none;}
+    .shell{padding:0}.top .badge,.input-card,.actions,.policy{display:none}.grid{display:block}
+    .result{background:white;color:#111;box-shadow:none;border:1px solid #ddd; filter: none;}
+    .row{border-color:#ddd}.row span:first-child,.amount-note,.amount-label,.explain{color:#555}.explain{background:#f4f4f4; border:none;}
   }
 </style>
 </head>
 <body>
+
+<!-- Liquid Animation Layer -->
+<div class="liquid-bg">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+
 <div class="shell">
   <div class="top">
     <div>
       <div class="eyebrow">Daxy Private Limited</div>
       <h1>Stipend, explained.</h1>
-      <p class="lead">Enter your verified attendance, output and approved expenses. The calculator shows exactly how every rupee is calculated.</p>
+      <p class="lead">Select your dates, output, and approved expenses. The calculator automatically counts Sundays and exact payouts.</p>
     </div>
     <div class="badge">Transparent • Proof-based • Instant</div>
   </div>
@@ -90,20 +205,28 @@
     <div>
       <section class="card input-card">
         <h2 class="section-title">Your work details</h2>
-        <p class="section-sub">Use only approved records. Sundays must not be included in regular present days.</p>
+        <p class="section-sub">Use only approved records. Sundays are automatically calculated from the date range.</p>
         <div class="fields">
           <div class="full">
             <label>Full name</label>
             <input id="name" type="text" placeholder="Enter employee / intern name" />
           </div>
+          
           <div>
-            <label>Regular days present <span class="hint">× ₹333</span></label>
-            <input id="days" type="number" min="0" step="1" placeholder="0" />
+            <label>Start date <span class="hint">First day</span></label>
+            <input id="startDate" type="date" />
           </div>
           <div>
-            <label>Sundays present <span class="hint">× ₹366</span></label>
-            <input id="sundays" type="number" min="0" step="1" placeholder="0" />
+            <label>End date <span class="hint">(Inclusive)</span></label>
+            <input id="endDate" type="date" />
           </div>
+
+          <div class="full">
+            <label>Exclude specific dates <span class="hint">(e.g. Unpaid leave, absences)</span></label>
+            <input id="excludePicker" type="date" title="Select a date to remove it from the calculation" />
+            <div id="excludeTags" class="exclude-tags"></div>
+          </div>
+
           <div>
             <label>Overtime hours <span class="hint">× ₹45</span></label>
             <input id="ot" type="number" min="0" step="0.5" placeholder="0" />
@@ -112,15 +235,26 @@
             <label>Cards created</label>
             <input id="cards" type="number" min="0" step="1" placeholder="0" />
           </div>
+          
           <div class="full">
             <div class="proof">
               <input id="proof" type="checkbox" />
               <span>I have valid proof and approval for the overtime entered above.</span>
             </div>
           </div>
+
           <div class="full">
             <label>Approved reimbursements <span class="hint">₹</span></label>
             <input id="reim" type="number" min="0" step="1" placeholder="0" />
+          </div>
+
+          <div>
+            <label>Add. compensation <span class="hint">₹</span></label>
+            <input id="addComp" type="number" min="0" step="1" placeholder="0" />
+          </div>
+          <div>
+            <label>Reason <span class="hint">(optional)</span></label>
+            <input id="addCompReason" type="text" placeholder="e.g. Bonus, Arrears" />
           </div>
         </div>
       </section>
@@ -129,7 +263,7 @@
         <h2 class="section-title">Card incentive policy</h2>
         <p class="section-sub">The rate increases progressively as verified output crosses each slab.</p>
         <div class="tiers">
-          <div class="tier"><b>₹0.50</b><small>Cards 1–1,000</small></div>
+          <div class="tier"><b>₹0.50 / 0.75</b><small>Cards 1–1,000 (Boosts if >3000 total)</small></div>
           <div class="tier"><b>₹1.00</b><small>Cards 1,001–2,000</small></div>
           <div class="tier"><b>₹1.50</b><small>Cards 2,001–3,000</small></div>
           <div class="tier"><b>₹2.00</b><small>Every card above 3,000</small></div>
@@ -149,6 +283,7 @@
         <div class="row"><span>Approved overtime</span><strong id="otOut">₹0</strong></div>
         <div class="row"><span>Card creation incentive</span><strong id="cardOut">₹0</strong></div>
         <div class="row"><span>Reimbursements</span><strong id="reimOut">₹0</strong></div>
+        <div class="row"><span id="addCompLabel">Additional comp.</span><strong id="addCompOut">₹0</strong></div>
       </div>
 
       <div class="explain" id="explain">Enter your details to see a complete calculation and slab-wise explanation.</div>
@@ -156,7 +291,6 @@
       <div class="actions">
         <button class="primary" onclick="window.print()">Download / Print</button>
         <button class="secondary" onclick="resetForm()">Reset</button>
-        <!-- Back to Hub Link added here to match the dark theme block -->
         <a href="index.html" class="btn-link dashboard-link">← Back to Dashboard</a>
       </div>
     </section>
@@ -164,69 +298,209 @@
 </div>
 
 <script>
-const ids = ["name","days","sundays","ot","cards","proof","reim"];
-ids.forEach(id => document.getElementById(id).addEventListener("input", calculate));
+// EXCLUDED DATES SYSTEM
+let excludedDates = new Set();
+
+document.getElementById('excludePicker').addEventListener('change', function(e) {
+  const val = e.target.value;
+  if (val) {
+    excludedDates.add(val);
+    e.target.value = ''; 
+    renderTags();
+    calculate();
+  }
+});
+
+function renderTags() {
+  const container = document.getElementById('excludeTags');
+  container.innerHTML = '';
+  const sortedDates = Array.from(excludedDates).sort();
+
+  sortedDates.forEach(dateStr => {
+    const [y, m, day] = dateStr.split('-');
+    const localD = new Date(y, m - 1, day);
+    const prettyDate = localD.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.innerHTML = `${prettyDate} <span class="tag-close" onclick="removeExclude('${dateStr}')">&times;</span>`;
+    container.appendChild(tag);
+  });
+}
+
+function removeExclude(dateStr) {
+  excludedDates.delete(dateStr);
+  renderTags();
+  calculate();
+}
+
+// MAIN CALCULATOR LOGIC
+const ids = ["name", "startDate", "endDate", "ot", "cards", "proof", "reim", "addComp", "addCompReason"];
+ids.forEach(id => {
+    document.getElementById(id).addEventListener("input", calculate);
+    document.getElementById(id).addEventListener("change", calculate);
+});
 
 const money = n => new Intl.NumberFormat("en-IN", {
   style:"currency", currency:"INR", maximumFractionDigits:2
 }).format(n || 0);
 
+function getAttendanceDays(startStr, endStr) {
+  if (!startStr || !endStr) return { regular: 0, sundays: 0, excludedRegular: 0, excludedSundays: 0 };
+  
+  const [sy, sm, sd] = startStr.split('-');
+  const [ey, em, ed] = endStr.split('-');
+  
+  const start = new Date(sy, sm - 1, sd);
+  const end = new Date(ey, em - 1, ed);
+  
+  start.setHours(0,0,0,0);
+  end.setHours(0,0,0,0);
+  
+  if (end < start) return { regular: 0, sundays: 0, excludedRegular: 0, excludedSundays: 0 };
+
+  let regular = 0;
+  let sundays = 0;
+  let excludedRegular = 0;
+  let excludedSundays = 0;
+  
+  let current = new Date(start);
+
+  while (current <= end) {
+    const y = current.getFullYear();
+    const m = String(current.getMonth() + 1).padStart(2, '0');
+    const d = String(current.getDate()).padStart(2, '0');
+    const checkDate = `${y}-${m}-${d}`;
+
+    const isSunday = current.getDay() === 0;
+
+    if (excludedDates.has(checkDate)) {
+      if (isSunday) {
+        excludedSundays++;
+      } else {
+        excludedRegular++;
+      }
+    } else {
+      if (isSunday) {
+        sundays++;
+      } else {
+        regular++;
+      }
+    }
+    
+    current.setDate(current.getDate() + 1);
+    current.setHours(0,0,0,0);
+  }
+
+  return { regular, sundays, excludedRegular, excludedSundays };
+}
+
 function cardPay(cards){
   cards = Math.max(0, Number(cards)||0);
-  const s1 = Math.min(cards,1000);
-  const s2 = Math.min(Math.max(cards-1000,0),1000);
-  const s3 = Math.min(Math.max(cards-2000,0),1000);
-  const s4 = Math.max(cards-3000,0);
+  
+  const s1 = Math.min(cards, 1000);
+  const s2 = Math.min(Math.max(cards - 1000, 0), 1000);
+  const s3 = Math.min(Math.max(cards - 2000, 0), 1000);
+  const s4 = Math.max(cards - 3000, 0);
+  
+  const rate1 = cards > 3000 ? 0.75 : 0.50;
+
   return {
-    total:s1*.5+s2*1+s3*1.5+s4*2,
-    text:[
-      s1 ? `${s1.toLocaleString("en-IN")} × ₹0.50 = ${money(s1*.5)}` : "",
+    total: (s1 * rate1) + (s2 * 1) + (s3 * 1.5) + (s4 * 2),
+    text: [
+      s1 ? `${s1.toLocaleString("en-IN")} × ₹${rate1.toFixed(2)} = ${money(s1 * rate1)}` : "",
       s2 ? `${s2.toLocaleString("en-IN")} × ₹1.00 = ${money(s2)}` : "",
-      s3 ? `${s3.toLocaleString("en-IN")} × ₹1.50 = ${money(s3*1.5)}` : "",
-      s4 ? `${s4.toLocaleString("en-IN")} × ₹2.00 = ${money(s4*2)}` : ""
+      s3 ? `${s3.toLocaleString("en-IN")} × ₹1.50 = ${money(s3 * 1.5)}` : "",
+      s4 ? `${s4.toLocaleString("en-IN")} × ₹2.00 = ${money(s4 * 2)}` : ""
     ].filter(Boolean).join("<br>")
   };
 }
 
 function calculate(){
   const name = document.getElementById("name").value.trim();
-  const days = Math.max(0, Number(document.getElementById("days").value)||0);
-  const sundays = Math.max(0, Number(document.getElementById("sundays").value)||0);
+  const startStr = document.getElementById("startDate").value;
+  const endStr = document.getElementById("endDate").value;
+  
+  const attendance = getAttendanceDays(startStr, endStr);
+  const days = attendance.regular;
+  const sundays = attendance.sundays;
+  const excludedReg = attendance.excludedRegular;
+  const excludedSun = attendance.excludedSundays;
+
   const ot = Math.max(0, Number(document.getElementById("ot").value)||0);
   const proof = document.getElementById("proof").checked;
   const cards = Math.max(0, Number(document.getElementById("cards").value)||0);
   const reim = Math.max(0, Number(document.getElementById("reim").value)||0);
+  const addComp = Math.max(0, Number(document.getElementById("addComp").value)||0);
+  const addCompReason = document.getElementById("addCompReason").value.trim();
 
-  const dayPay = days*333;
-  const sunPay = sundays*366;
-  const otPay = proof ? ot*45 : 0;
+  const dayPay = days * 333;
+  const sunPay = sundays * 366;
+  const otPay = proof ? ot * 45 : 0;
   const cp = cardPay(cards);
-  const total = dayPay+sunPay+otPay+cp.total+reim;
+  
+  const total = dayPay + sunPay + otPay + cp.total + reim + addComp;
 
   document.getElementById("total").textContent = money(total);
   document.getElementById("person").textContent = name ? `Calculated for ${name}` : "Live calculation based on verified inputs";
-  document.getElementById("daysOut").textContent = `${days} × ₹333 = ${money(dayPay)}`;
-  document.getElementById("sunOut").textContent = `${sundays} × ₹366 = ${money(sunPay)}`;
+  
+  document.getElementById("daysOut").textContent = excludedReg > 0 
+      ? `(${days + excludedReg} - ${excludedReg}) × ₹333 = ${money(dayPay)}` 
+      : `${days} × ₹333 = ${money(dayPay)}`;
+      
+  document.getElementById("sunOut").textContent = excludedSun > 0 
+      ? `(${sundays + excludedSun} - ${excludedSun}) × ₹366 = ${money(sunPay)}` 
+      : `${sundays} × ₹366 = ${money(sunPay)}`;
+      
   document.getElementById("otOut").textContent = proof ? `${ot} × ₹45 = ${money(otPay)}` : (ot ? "₹0 — proof not confirmed" : "₹0");
   document.getElementById("cardOut").textContent = money(cp.total);
   document.getElementById("reimOut").textContent = money(reim);
+  document.getElementById("addCompOut").textContent = money(addComp);
+  
+  document.getElementById("addCompLabel").textContent = addCompReason ? `Additional: ${addCompReason}` : `Additional comp.`;
 
-  let explanation = `<strong>Why this amount is fair:</strong><br>
-  Regular attendance: ${days} day(s) × ₹333 = ${money(dayPay)}.<br>
-  Sunday attendance: ${sundays} day(s) × ₹366 = ${money(sunPay)}.<br>
-  Overtime: ${proof ? `${ot} verified hour(s) × ₹45 = ${money(otPay)}` : ot ? "not added because proof was not confirmed" : "none entered"}.<br>`;
+  let explanation = `<strong>Why this amount is fair:</strong><br>`;
+  
+  if (excludedReg > 0) {
+    explanation += `Regular attendance: ${days + excludedReg} regular days in range, minus ${excludedReg} excluded = ${days} day(s) × ₹333 = ${money(dayPay)}.<br>`;
+  } else {
+    explanation += `Regular attendance: ${days} day(s) × ₹333 = ${money(dayPay)}.<br>`;
+  }
+
+  if (excludedSun > 0) {
+    explanation += `Sunday attendance: ${sundays + excludedSun} Sundays in range, minus ${excludedSun} excluded = ${sundays} day(s) × ₹366 = ${money(sunPay)}.<br>`;
+  } else {
+    explanation += `Sunday attendance: ${sundays} day(s) × ₹366 = ${money(sunPay)}.<br>`;
+  }
+
+  explanation += `Overtime: ${proof ? `${ot} verified hour(s) × ₹45 = ${money(otPay)}` : ot ? "not added because proof was not confirmed" : "none entered"}.<br>`;
+  
   explanation += cards ? `Card incentive:<br>${cp.text}.<br>` : "Card incentive: no cards entered.<br>";
-  explanation += `Approved reimbursements: ${money(reim)}.<br><strong>Estimated total: ${money(total)}.</strong>`;
+  explanation += `Approved reimbursements: ${money(reim)}.<br>`;
+  
+  if (addComp > 0) {
+    explanation += `Additional compensation: ${money(addComp)}${addCompReason ? ` (Reason: ${addCompReason})` : ""}.<br>`;
+  }
+  
+  explanation += `<br><strong>Estimated total: ${money(total)}</strong>`;
+  
   document.getElementById("explain").innerHTML = explanation;
 }
 
 function resetForm(){
   ids.forEach(id=>{
-    const el=document.getElementById(id);
-    if(el.type==="checkbox") el.checked=false; else el.value="";
+    const el = document.getElementById(id);
+    if(el.type === "checkbox") el.checked = false; 
+    else el.value = "";
   });
+  
+  document.getElementById('excludePicker').value = "";
+  excludedDates.clear();
+  renderTags();
+  
   calculate();
 }
+
 calculate();
 </script>
 </body>
