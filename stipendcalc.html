@@ -57,9 +57,11 @@
   .row strong{font-weight:650;text-align:right}
   .explain{margin-top:18px;background:rgba(255,255,255,.08);border-radius:17px;padding:16px;font-size:13px;line-height:1.55;color:#d7d7dc}
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  button{border:0;border-radius:14px;padding:14px 16px;font-weight:700;font-size:14px;cursor:pointer}
+  button, .btn-link{border:0;border-radius:14px;padding:14px 16px;font-weight:700;font-size:14px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block;}
   .primary{background:white;color:#111}
   .secondary{background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.15)}
+  .dashboard-link{grid-column:1/-1; background:transparent; color:#b7b7bc; border:1px solid rgba(255,255,255,.15); transition: 0.2s;}
+  .dashboard-link:hover{background:rgba(255,255,255,.1); color:white;}
   .policy{margin-top:22px}
   .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .tier{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.7)}
@@ -154,6 +156,8 @@
       <div class="actions">
         <button class="primary" onclick="window.print()">Download / Print</button>
         <button class="secondary" onclick="resetForm()">Reset</button>
+        <!-- Back to Hub Link added here to match the dark theme block -->
+        <a href="index.html" class="btn-link dashboard-link">← Back to Dashboard</a>
       </div>
     </section>
   </div>
